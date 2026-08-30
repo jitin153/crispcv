@@ -4774,8 +4774,20 @@ function clearPrintRoot(){ $('#printRoot').innerHTML = ''; }
 function printDoc(){
   const n = buildPrintRoot();
   document.body.classList.add('app-printing');
+  /* --- mobile print fit fix ------------------------------------------
+     Mobile browsers lay the print job out against the on-screen
+     width=device-width viewport and then scale-to-fit the sheet, which
+     pads the fixed 210mm A4 page with white bands on the left & right.
+     Pinning the viewport to the A4 CSS-pixel width (210mm ~= 794px) for
+     the duration of the print makes that layout map 1:1 onto the paper.
+     Desktop browsers ignore the viewport meta, so this is a no-op there,
+     and it is reverted the moment printing finishes. */
+  const vpMeta = document.querySelector('meta[name="viewport"]');
+  const vpPrev = vpMeta ? vpMeta.getAttribute('content') : null;
+  if (vpMeta) vpMeta.setAttribute('content', 'width=794');
   const done = () => {
     document.body.classList.remove('app-printing');
+    if (vpMeta && vpPrev !== null) vpMeta.setAttribute('content', vpPrev);
     clearPrintRoot();
     window.removeEventListener('afterprint', done);
   };
