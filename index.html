@@ -857,12 +857,23 @@ svg.rb-ic{width:1em;height:1em;fill:currentColor;display:inline-block;vertical-a
    ======================================================================= */
 #printRoot{display:none}
 @media print{
+  /* Pin the print layout width to a true A4 sheet.  Without this the mobile
+     print engine lays the document out against the small on-screen viewport
+     (device-width) while .rb-page stays a fixed 210mm, then scales-to-fit and
+     centres the page - which is what produced the symmetric left/right white
+     bands on phones.  Forcing html/body/#printRoot to exactly 210mm makes the
+     print layout width equal the paper width, so it maps 1:1 with no rescale.
+     Desktop already mapped mm 1:1, so this is a no-op there. */
   html,body{
     height:auto!important;overflow:visible!important;
-    background:#fff!important;margin:0!important;padding:0!important}
+    background:#fff!important;margin:0!important;padding:0!important;
+    width:210mm!important;min-width:210mm!important;max-width:210mm!important;
+    -webkit-text-size-adjust:100%!important;text-size-adjust:100%!important}
   .app-shell,.app-modal,.app-fmt,.app-toasts,.app-busy,.app-preview,.app-measure{
     display:none!important}
-  #printRoot{display:block!important}
+  #printRoot{display:block!important;
+    width:210mm!important;min-width:210mm!important;max-width:210mm!important;
+    margin:0!important;padding:0!important}
   #printRoot .rb-page{
     box-shadow:none!important;margin:0!important;
     break-inside:avoid;page-break-inside:avoid;
@@ -4774,20 +4785,8 @@ function clearPrintRoot(){ $('#printRoot').innerHTML = ''; }
 function printDoc(){
   const n = buildPrintRoot();
   document.body.classList.add('app-printing');
-  /* --- mobile print fit fix ------------------------------------------
-     Mobile browsers lay the print job out against the on-screen
-     width=device-width viewport and then scale-to-fit the sheet, which
-     pads the fixed 210mm A4 page with white bands on the left & right.
-     Pinning the viewport to the A4 CSS-pixel width (210mm ~= 794px) for
-     the duration of the print makes that layout map 1:1 onto the paper.
-     Desktop browsers ignore the viewport meta, so this is a no-op there,
-     and it is reverted the moment printing finishes. */
-  const vpMeta = document.querySelector('meta[name="viewport"]');
-  const vpPrev = vpMeta ? vpMeta.getAttribute('content') : null;
-  if (vpMeta) vpMeta.setAttribute('content', 'width=794');
   const done = () => {
     document.body.classList.remove('app-printing');
-    if (vpMeta && vpPrev !== null) vpMeta.setAttribute('content', vpPrev);
     clearPrintRoot();
     window.removeEventListener('afterprint', done);
   };
